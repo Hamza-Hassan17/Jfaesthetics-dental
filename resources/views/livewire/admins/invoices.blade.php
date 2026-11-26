@@ -602,34 +602,33 @@
                     @if ($_page === 'index')
                         <div class="jfr-filter-card">
                             <div class="form-row align-items-end">
-                                <div class="form-group col-md-4 mb-0">
-                                    <label>Search</label>
+                                <div class="form-group col-12 col-lg-4 mb-2">
+                                    <label for="invoice-search">Search invoices</label>
                                     <div class="input-group">
                                         <div class="input-group-prepend">
-                                            <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                                            <span class="input-group-text bg-white"><i class="fas fa-search text-muted" aria-hidden="true"></i></span>
                                         </div>
-                                        <input type="text" wire:model.defer="search" wire:keydown.enter="$refresh" name="invoice_number_filter" autocomplete="one-time-code" class="form-control border-left-0" placeholder="Search Invoice #...">
+                                        <input type="search" id="invoice-search" wire:model.debounce.300ms="search" autocomplete="off" class="form-control border-left-0" placeholder="Invoice #, patient name or phone">
                                     </div>
                                 </div>
-                                <div class="form-group col-md-3 mb-0">
+                                <div class="form-group col-md-4 col-lg-3 mb-2">
                                     <label>Updated From</label>
-                                    <input type="date" wire:model.defer="filter_from" class="form-control">
+                                    <input type="date" wire:model="filter_from" class="form-control">
                                 </div>
-                                <div class="form-group col-md-3 mb-0">
+                                <div class="form-group col-md-4 col-lg-3 mb-2">
                                     <label>Updated To</label>
-                                    <input type="date" wire:model.defer="filter_to" class="form-control">
+                                    <input type="date" wire:model="filter_to" class="form-control">
                                 </div>
-                                <div class="form-group col-md-2 mb-0">
+                                <div class="form-group col-md-4 col-lg-2 mb-2">
                                     <label>Payment Status</label>
-                                    <select wire:model.defer="filter_status" class="form-control">
+                                    <select wire:model="filter_status" class="form-control">
                                         <option value="">All Status</option>
                                         <option value="paid">Paid</option>
                                         <option value="partial">Partial</option>
                                         <option value="unpaid">Unpaid</option>
                                     </select>
                                 </div>
-                                <div class="form-group col-md-auto mb-0">
-                                    <button type="button" wire:click="$refresh" class="btn btn-primary"><i class="fas fa-search"></i> Search</button>
+                                <div class="form-group col-12 mb-0">
                                     <button type="button" wire:click="resetFilters" class="btn btn-outline-secondary"><i class="fas fa-redo"></i> Reset</button>
                                 </div>
                             </div>
@@ -693,7 +692,7 @@
                                                 </td>
                                             </tr>
                                         @empty
-                                            <tr><td colspan="11" class="text-warning">No invoices generated yet.</td></tr>
+                                            <tr><td colspan="11" class="text-warning">{{ ($search !== '' || $filter_from || $filter_to || $filter_status) ? 'No invoices match your filters.' : 'No invoices generated yet.' }}</td></tr>
                                         @endforelse
                                     </tbody>
                                 </table>

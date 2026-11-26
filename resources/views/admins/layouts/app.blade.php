@@ -248,77 +248,6 @@
             flex-shrink: 0;
         }
 
-        .jf-navbar-search {
-            position: relative;
-            width: 260px;
-        }
-
-        .jf-navbar-search input {
-            width: 100%;
-            height: 38px;
-            border-radius: 20px;
-            border: 1px solid #e6ecec;
-            background: #f6f9f9;
-            padding: 0 16px 0 38px;
-            font-size: 13px;
-        }
-
-        .jf-navbar-search input:focus {
-            outline: none;
-            border-color: #148080;
-            background: #fff;
-        }
-
-        .jf-navbar-search i {
-            position: absolute;
-            left: 14px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #97a5a5;
-            font-size: 13px;
-        }
-
-        .jf-navbar-search-results {
-            position: absolute;
-            top: 44px;
-            left: 0;
-            width: 320px;
-            background: #fff;
-            border: 1px solid #e6ecec;
-            border-radius: 10px;
-            box-shadow: 0 8px 24px rgba(10, 53, 53, 0.12);
-            max-height: 320px;
-            overflow-y: auto;
-            z-index: 1050;
-        }
-
-        .jf-navbar-search-results a {
-            display: block;
-            padding: 8px 14px;
-            color: #222;
-            border-bottom: 1px solid #f2f5f5;
-        }
-
-        .jf-navbar-search-results a:last-child { border-bottom: none; }
-        .jf-navbar-search-results a:hover { background: #f6f9f9; text-decoration: none; }
-
-        .jf-navbar-search-results .type {
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: .04em;
-            color: #148080;
-            font-weight: 700;
-            display: block;
-        }
-
-        .jf-navbar-search-results .label { font-size: 13px; color: #333; }
-
-        .jf-navbar-search-results .empty {
-            padding: 10px 14px;
-            font-size: 13px;
-            color: #7a8a8a;
-        }
-
         .jf-navbar-icon-btn {
             width: 38px;
             height: 38px;
@@ -611,13 +540,6 @@
                 </div>
                 <div class="collapse navbar-collapse" id="navbarSupportedContent">
                     <ul class="nav navbar-nav ml-auto align-items-center" style="gap: 12px;">
-                        <li class="nav-item d-none d-lg-block">
-                            <div class="jf-navbar-search">
-                                <i class="fas fa-search"></i>
-                                <input type="text" id="jfNavbarQuickSearch" placeholder="Search anything..." autocomplete="off">
-                                <div class="jf-navbar-search-results" id="jfNavbarSearchResults" hidden></div>
-                            </div>
-                        </li>
                         @if (\App\Support\AppSwitch::allowedFor(auth()->user()))
                             <li class="nav-item mr-2">
                                 <a href="{{ route('app_switch_go') }}" class="btn btn-sm btn-outline-secondary" title="Open {{ config('app.switch.label') }}" style="white-space: nowrap;">
@@ -725,98 +647,6 @@
                         document.exitFullscreen?.();
                     }
                 });
-
-                (function () {
-                    var quickNavRoutes = {
-                        'dashboard': '{{ route('admin_dashboard') }}',
-                        'patients': '{{ route('admin_patients') }}',
-                        'employees': '{{ route('employees') }}',
-                        'inventory': '{{ route('admin_inventory_items') }}',
-                        'stock': '{{ route('admin_inventory_items') }}',
-                        'medicines': '{{ route('admin_inventory_items') }}',
-                        'services': '{{ route('admin_services') }}',
-                        'invoices': '{{ route('admin_invoices') }}',
-                        @if (auth()->user()->hasAnyPermissionFor('consultation_form'))
-                        'consultation form': '{{ route('admin_consultation_forms') }}',
-                        @endif
-                        'reports': '{{ route('admin_invoices') }}',
-                        'settings': '{{ route('admin_settings') }}',
-                    };
-                    var input = document.getElementById('jfNavbarQuickSearch');
-                    input?.addEventListener('keydown', function (e) {
-                        if (e.key !== 'Enter') return;
-                        var term = this.value.trim().toLowerCase();
-                        if (!term) return;
-                        var matchKey = Object.keys(quickNavRoutes).find(function (key) {
-                            return key.includes(term) || term.includes(key);
-                        });
-                        if (matchKey) {
-                            window.location.href = quickNavRoutes[matchKey];
-                        }
-                    });
-                })();
-
-                (function () {
-                    var input = document.getElementById('jfNavbarQuickSearch');
-                    var results = document.getElementById('jfNavbarSearchResults');
-                    if (!input || !results) return;
-
-                    var suggestUrl = '{{ route('admin_search_suggestions') }}';
-                    var debounceTimer = null;
-                    var currentController = null;
-
-                    function hideResults() {
-                        results.hidden = true;
-                        results.innerHTML = '';
-                    }
-
-                    function renderResults(items) {
-                        if (!items.length) {
-                            results.innerHTML = '<div class="empty">No matches found.</div>';
-                            results.hidden = false;
-                            return;
-                        }
-                        results.innerHTML = items.map(function (item) {
-                            var typeEl = document.createElement('span');
-                            typeEl.className = 'type';
-                            typeEl.textContent = item.type;
-                            var labelEl = document.createElement('span');
-                            labelEl.className = 'label';
-                            labelEl.textContent = item.label;
-                            var a = document.createElement('a');
-                            a.href = item.url;
-                            a.appendChild(typeEl);
-                            a.appendChild(labelEl);
-                            return a.outerHTML;
-                        }).join('');
-                        results.hidden = false;
-                    }
-
-                    input.addEventListener('input', function () {
-                        var term = this.value.trim();
-                        clearTimeout(debounceTimer);
-                        if (term.length < 2) {
-                            hideResults();
-                            return;
-                        }
-                        debounceTimer = setTimeout(function () {
-                            if (currentController) currentController.abort();
-                            currentController = new AbortController();
-                            fetch(suggestUrl + '?q=' + encodeURIComponent(term), { signal: currentController.signal })
-                                .then(function (res) { return res.json(); })
-                                .then(renderResults)
-                                .catch(function (err) {
-                                    if (err.name !== 'AbortError') hideResults();
-                                });
-                        }, 250);
-                    });
-
-                    document.addEventListener('click', function (e) {
-                        if (!results.contains(e.target) && e.target !== input) {
-                            hideResults();
-                        }
-                    });
-                })();
             </script>
         </div>
 </body>
