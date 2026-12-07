@@ -29,7 +29,7 @@
         <div class="container">
             <div class="row page-title row">
                 <div class="col">
-                    <h3 class="jfr-title">MediLife Clinics
+                    <h3 class="jfr-title">JF Dental
                         @if ($_page === 'index')
                             Doctor Visit Appointments
                         @elseif ($_page === 'create')
@@ -108,7 +108,16 @@
                                 </div>
                                 <div class="form-group col-md-3">
                                     <label>Doctor</label>
-                                    <input type="text" class="form-control" value="{{ $medilifeDoctor->employ->name ?? 'Dr. Fabreen Naz' }}" readonly style="background: #f4f6f6;">
+                                    <select class="form-control" wire:model="doctor_id">
+                                        <option value="">Choose Doctor</option>
+                                        @if ($previousDoctor && !$doctors->contains('id', $previousDoctor->id))
+                                            <option value="{{ $previousDoctor->id }}">{{ $previousDoctor->employ->name ?? 'Previous doctor' }}</option>
+                                        @endif
+                                        @foreach ($doctors as $doctor)
+                                            <option value="{{ $doctor->id }}">{{ $doctor->employ->name }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('doctor_id') <span class="text-danger text-xs">{{ $message }}</span> @enderror
                                 </div>
                                 <div class="form-group col-md-3">
                                     <label>Phone</label>
@@ -131,21 +140,27 @@
                                         <div class="input-group-prepend">
                                             <span class="input-group-text">Rs.</span>
                                         </div>
-                                        <input type="number" min="0" step="1" class="form-control" wire:model.lazy="consultation_fee" @if ($is_foc) disabled @endif>
+                                        <input type="number" min="0" step="1" class="form-control" wire:model.defer="consultation_fee">
                                     </div>
-                                    <div class="form-check mt-2">
-                                        <input type="checkbox" class="form-check-input" id="is_foc" wire:model="is_foc">
-                                        <label class="form-check-label" for="is_foc">F.O.C. (Free of Cost)</label>
-                                    </div>
+                                    <small class="form-text text-muted">Enter 0 for a free consultation.</small>
                                     @error('consultation_fee') <span class="text-danger text-xs">{{ $message }}</span> @enderror
                                 </div>
                             </div>
 
+                            @php
+                                $selectedDoctor = $doctors->firstWhere('id', $doctor_id);
+                                $profile = config('dental.doctors')[$selectedDoctor?->employ->phone] ?? null;
+                            @endphp
+                            @if ($profile)
+                                <div class="mb-3">
+                                    <div><strong>Consultation hours</strong> {{ $profile['days'] }}, {{ $profile['hours'] }}</div>
+                                    <div><strong>Services</strong> {{ implode(', ', $profile['services']) }}</div>
+                                </div>
+                            @endif
                             <div class="form-group">
-                                <label>Purpose of Visit</label>
-                                    <input type="text" class="form-control" value="Skin Treatment" readonly disabled>
-                                    <input type="hidden" wire:model="description" value="Skin Treatment">
-                                    @error('description') <span class="text-danger text-xs">{{ $message }}</span> @enderror
+                                <label for="dental-visit-purpose">Purpose of Visit</label>
+                                <input id="dental-visit-purpose" type="text" class="form-control" wire:model.defer="description" placeholder="Enter the service or reason for the visit">
+                                @error('description') <span class="text-danger text-xs">{{ $message }}</span> @enderror
                             </div>
 
                             <div class="form-group">

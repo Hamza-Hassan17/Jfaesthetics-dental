@@ -178,14 +178,8 @@ class Employees extends Component
             return;
         }
 
-        /**
-         * The MediLife Appointments tab is hardcoded to this one doctor
-         * (looked up by email — see Appiontment::MEDILIFE_DOCTOR_EMAIL).
-         * Deleting them breaks appointment creation entirely, so block it
-         * here rather than let it happen and fail later.
-         */
-        if ($employ->email === Appiontment::MEDILIFE_DOCTOR_EMAIL) {
-            session()->flash('error', 'Dr. Fabreen Naz cannot be deleted — the MediLife Appointments tab depends on this doctor record.');
+        if (array_key_exists($employ->phone, config('dental.doctors'))) {
+            session()->flash('error', 'This doctor is part of the JF Dental appointment roster.');
             return;
         }
 

@@ -71,16 +71,15 @@
         <button onclick="window.print()">Print / Save as PDF</button>
     </div>
     <div class="page">
-        <div class="watermark">MEDI LIFE CLINICS</div>
+        <div class="watermark">JF DENTAL</div>
 
         <div class="brand-center">
-            <h1>MEDILIFE <span style="color:#1e73be;">CLINICS</span></h1>
-            <p>63-C/2, 24th Commercial Street, Touheed Commercial Area, Phase V, DHA, Karachi.</p>
-            <p>Cell: 0321-2331421</p>
+            <h1>JF Dental</h1>
+            <p>{{ config('dental.address') }}</p>
         </div>
 
         <div class="report-meta">
-            <h2>Appointment Report — Dr. Fabreen Naz</h2>
+            <h2>Appointment Report</h2>
             @if (!empty($filters['from']) || !empty($filters['to']))
                 <p>{{ $filters['from'] ?? 'Start' }} &mdash; {{ $filters['to'] ?? 'Today' }}</p>
             @endif
@@ -110,6 +109,7 @@
                 <tr>
                     <th>Case No.</th>
                     <th>Patient</th>
+                    <th>Doctor</th>
                     <th>Appointment Date</th>
                     <th>Status</th>
                     <th>Purpose of Visit</th>
@@ -121,13 +121,14 @@
                     <tr>
                         <td>{{ $appointment->case_no ?: '-' }}</td>
                         <td>{{ $appointment->patient->name ?? 'N/A' }}</td>
+                        <td>{{ $appointment->doctor->employ->name ?? 'N/A' }}</td>
                         <td>{{ $appointment->intime ? $appointment->intime->format('d M Y h:i A') : '-' }}</td>
                         <td>{{ \App\Http\Livewire\Admins\AppointmentReport::STATUS_LABELS[$appointment->status] ?? ucfirst($appointment->status) }}</td>
                         <td>{{ $appointment->description }}</td>
                         <td>{{ (float) $appointment->consultation_fee === 0.0 ? 'Free of Cost' : 'Rs. ' . number_format($appointment->consultation_fee, 0) }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="6">No appointments found for this filter.</td></tr>
+                    <tr><td colspan="7">No appointments found for this filter.</td></tr>
                 @endforelse
             </tbody>
         </table>

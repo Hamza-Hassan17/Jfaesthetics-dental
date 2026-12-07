@@ -3,7 +3,6 @@
 namespace App\Http\Livewire\Admins;
 
 use App\Models\appointment;
-use App\Models\doctor;
 use App\Models\patient;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -46,21 +45,6 @@ class AppointmentReport extends Component
         ];
     }
 
-    /**
-     * Locked to Dr. Fabreen Naz — MediLife's Appointments/Doctor Visit tab
-     * has exactly one consultant in scope, so there's no doctor dropdown
-     * here (unlike the Consultancy Report). Same lookup pattern as
-     * Appiontment::medilifeDoctor().
-     */
-    public static function medilifeDoctorId()
-    {
-        $doctor = doctor::whereHas('employ', function ($q) {
-            $q->where('email', Appiontment::MEDILIFE_DOCTOR_EMAIL);
-        })->first();
-
-        return $doctor?->id;
-    }
-
     public static function queryFilteredAppointments(array $filters)
     {
         $from = $filters['from'] ?? null;
@@ -68,8 +52,7 @@ class AppointmentReport extends Component
         $status = $filters['status'] ?? null;
         $patientId = $filters['patient_id'] ?? null;
 
-        return appointment::with('patient')
-            ->where('doctor_id', self::medilifeDoctorId())
+        return appointment::with(['patient', 'doctor.employ'])
             ->when($from, fn ($q) => $q->whereDate('intime', '>=', $from))
             ->when($to, fn ($q) => $q->whereDate('intime', '<=', $to))
             ->when($status, fn ($q) => $q->where('status', $status))
@@ -83,11 +66,12 @@ class AppointmentReport extends Component
 
         return response()->streamDownload(function () use ($filtered) {
             $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['Case No.', 'Patient', 'Appointment Date', 'Status', 'Purpose of Visit', 'Consultation Fee']);
+            fputcsv($handle, ['Case No.', 'Patient', 'Doctor', 'Appointment Date', 'Status', 'Purpose of Visit', 'Consultation Fee']);
             foreach ($filtered as $appointment) {
                 fputcsv($handle, [
                     $appointment->case_no,
                     $appointment->patient->name ?? 'N/A',
+                    $appointment->doctor->employ->name ?? 'N/A',
                     optional($appointment->intime)->format('d M Y h:i A'),
                     self::STATUS_LABELS[$appointment->status] ?? ucfirst($appointment->status),
                     $appointment->description,

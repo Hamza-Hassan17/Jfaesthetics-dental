@@ -64,7 +64,7 @@ class DatabaseSeeder extends Seeder
             // patientSeeder::class,
             blockSeeder::class,
             departmentSeeder::class,
-            doctorSeeder::class,
+            DentalDoctorSeeder::class,
             HodSeeder::class,
             roomSeeder::class,
             bedsSeeder::class,

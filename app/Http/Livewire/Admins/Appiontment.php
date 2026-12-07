@@ -16,12 +16,6 @@ class Appiontment extends Component
 
     protected $paginationTheme = 'bootstrap';
 
-    /**
-     * MediLife Clinics' Doctor Visit tab has exactly one fixed doctor —
-     * looked up by email rather than a hardcoded ID so it stays correct
-     * across environments/reseeds. See MediLifeDoctorSeeder.
-     */
-    const MEDILIFE_DOCTOR_EMAIL = 'drfabreennaz@hotmail.com';
     const CONSULTATION_FEE = 1500;
 
     public $_page = 'index';
@@ -30,6 +24,7 @@ class Appiontment extends Component
     public $view_id;
 
     public $patient_id;
+    public $doctor_id;
     public $case_no;
     public $status;
     public $age;
@@ -39,7 +34,6 @@ class Appiontment extends Component
     public $description;
     public $prescription;
     public $consultation_fee;
-    public $is_foc = false;
 
     public $quick_patient_name;
     public $quick_patient_phone;
@@ -53,11 +47,11 @@ class Appiontment extends Component
         $this->resetForm();
     }
 
-    protected function medilifeDoctor()
+    protected function dentalDoctors()
     {
-        return doctor::whereHas('employ', function ($q) {
-            $q->where('email', self::MEDILIFE_DOCTOR_EMAIL);
-        })->first();
+        return doctor::with('employ')->whereHas('employ', function ($query) {
+            $query->whereIn('phone', array_keys(config('dental.doctors')));
+        });
     }
 
     protected function nextCaseNo()
@@ -70,26 +64,16 @@ class Appiontment extends Component
     {
         $this->editing_id = null;
         $this->patient_id = '';
+        $this->doctor_id = '';
         $this->case_no = $this->nextCaseNo();
         $this->status = 'booked';
         $this->age = '';
         $this->phone = '';
         $this->location = '';
         $this->intime = now()->format('Y-m-d\TH:i');
-        $this->description = 'Skin Treatment';
+        $this->description = '';
         $this->prescription = '';
         $this->consultation_fee = self::CONSULTATION_FEE;
-        $this->is_foc = false;
-    }
-
-    /**
-     * Toggling F.O.C. (Free of Cost) on zeroes the fee out and locks the
-     * input; toggling it back off restores the standard fee rather than
-     * leaving 0 sitting there to forget about.
-     */
-    public function updatedIsFoc($value)
-    {
-        $this->consultation_fee = $value ? 0 : self::CONSULTATION_FEE;
     }
 
     public function show_create_form()
@@ -134,6 +118,7 @@ class Appiontment extends Component
         $this->editing_id = $id;
 
         $this->patient_id = $appointment->patient_id;
+        $this->doctor_id = $appointment->doctor_id;
         $this->case_no = $appointment->case_no;
         $this->status = $appointment->status;
         $this->age = $appointment->age;
@@ -143,7 +128,6 @@ class Appiontment extends Component
         $this->description = $appointment->description;
         $this->prescription = $appointment->prescription;
         $this->consultation_fee = $appointment->consultation_fee;
-        $this->is_foc = (float) $appointment->consultation_fee === 0.0;
 
         $this->_page = 'create';
     }
@@ -191,11 +175,14 @@ class Appiontment extends Component
     {
         abort_unless(auth()->user()->hasPermission('appointments', $this->editing_id ? 'update' : 'create'), 403);
 
-        $doctor = $this->medilifeDoctor();
-        abort_if(!$doctor, 500, 'MediLife doctor profile is not set up — run MediLifeDoctorSeeder.');
+        $allowedDoctors = $this->dentalDoctors()->pluck('id');
+        if ($this->editing_id) {
+            $allowedDoctors->push(appointment::findOrFail($this->editing_id)->doctor_id);
+        }
 
         $this->validate([
             'patient_id' => 'required|numeric',
+            'doctor_id' => ['required', 'integer', \Illuminate\Validation\Rule::in($allowedDoctors->filter()->all())],
             'case_no' => 'nullable|string',
             'status' => 'required|in:booked,completed,cancelled,no_show',
             'age' => 'nullable|numeric',
@@ -204,21 +191,21 @@ class Appiontment extends Component
             'intime' => 'required|date',
             'description' => 'required|string',
             'prescription' => 'nullable|string',
-            'consultation_fee' => 'required|numeric|min:0',
+            'consultation_fee' => 'required|integer|min:0|max:4294967295',
         ]);
 
         $data = [
             'patient_id' => $this->patient_id,
             'case_no' => $this->case_no ?: null,
             'status' => $this->status ?: 'booked',
-            'doctor_id' => $doctor->id,
+            'doctor_id' => $this->doctor_id,
             'age' => $this->age ?: null,
             'phone' => $this->phone ?: null,
             'location' => $this->location ?: null,
             'intime' => $this->intime,
             'description' => $this->description,
             'prescription' => $this->prescription,
-            'consultation_fee' => $this->is_foc ? 0 : $this->consultation_fee,
+            'consultation_fee' => $this->consultation_fee,
         ];
 
         if ($this->editing_id) {
@@ -260,7 +247,10 @@ class Appiontment extends Component
         if ($this->_page === 'create') {
             return view('livewire.admins.appiontment', [
                 'patients' => patient::all(),
-                'medilifeDoctor' => $this->medilifeDoctor(),
+                'doctors' => $this->dentalDoctors()->get(),
+                'previousDoctor' => $this->editing_id
+                    ? appointment::findOrFail($this->editing_id)->doctor()->with('employ')->first()
+                    : null,
             ])->layout('admins.layouts.app');
         }
 

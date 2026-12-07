@@ -95,7 +95,7 @@
         <div class="container">
             <div class="row page-title row">
                 <div class="col">
-                    <h3 class="jfr-title">MediLife Clinics Reports</h3>
+                    <h3 class="jfr-title">JF Dental Appointment Reports</h3>
                 </div>
                 <div class="col-auto">
                     @include('admins.partials.back-to-dashboard')
@@ -198,6 +198,7 @@
                                     <tr>
                                         <th>Case No.</th>
                                         <th>Patient</th>
+                                        <th>Doctor</th>
                                         <th>Appointment Date</th>
                                         <th>Status</th>
                                         <th>Purpose of Visit</th>
@@ -210,6 +211,7 @@
                                         <tr>
                                             <td>{{ $appointment->case_no ?: '-' }}</td>
                                             <td>{{ $appointment->patient->name ?? 'N/A' }}</td>
+                                            <td>{{ $appointment->doctor->employ->name ?? 'N/A' }}</td>
                                             <td>{{ $appointment->intime ? $appointment->intime->format('d M Y h:i A') : '-' }}</td>
                                             <td><span class="jfr-badge jfr-badge-{{ $appointment->status }}">{{ \App\Http\Livewire\Admins\AppointmentReport::STATUS_LABELS[$appointment->status] ?? ucfirst($appointment->status) }}</span></td>
                                             <td>{{ \Illuminate\Support\Str::limit($appointment->description, 40) }}</td>
@@ -219,7 +221,7 @@
                                             </td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="7" class="text-warning">No appointments found.</td></tr>
+                                        <tr><td colspan="8" class="text-warning">No appointments found.</td></tr>
                                     @endforelse
                                 </tbody>
                             </table>

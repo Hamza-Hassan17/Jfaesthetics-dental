@@ -139,8 +139,7 @@
         <div class="watermark">MEDI LIFE CLINICS</div>
 
         <div class="card-header">
-            {{-- TODO: swap for the real MediLife Clinics logo file once provided --}}
-            <img class="logo-mark" src="{{ asset('images/medilife-logo.png') }}" alt="MediLife Clinics">
+            <img class="logo-mark" src="{{ asset(config('app.logo')) }}" alt="JF Dental">
         </div>
 
         <div class="band-title">Doctor Visit</div>
@@ -156,7 +155,7 @@
                     <div class="field-cell"><span class="lbl">Status</span><span class="val">{{ ucfirst(str_replace('_', ' ', $appointment->status ?? 'booked')) }}</span></div>
                 </div>
                 <div class="field-row">
-                    <div class="field-cell"><span class="lbl">Doctor</span><span class="val">{{ $appointment->doctor->employ->name ?? 'Dr. Fabreen Naz' }}</span></div>
+                    <div class="field-cell"><span class="lbl">Doctor</span><span class="val">{{ $appointment->doctor->employ->name ?? 'N/A' }}</span></div>
                     <div class="field-cell"><span class="lbl">Age</span><span class="val">{{ $appointment->age ?: ($appointment->patient->age ?? '') }}</span></div>
                 </div>
                 <div class="field-row">
@@ -174,7 +173,7 @@
         </div>
 
         <div class="footer-note">
-            Ph: 021-35294822, 35294833 &nbsp;&nbsp;Email: drfabreennaz@hotmail.com
+            {{ config('dental.address') }}
         </div>
     </div>
 </body>

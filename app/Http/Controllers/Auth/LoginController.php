@@ -31,6 +31,11 @@ class LoginController extends Controller
         $this->middleware('guest')->except('logout');
     }
 
+    protected function attemptLogin(Request $request)
+    {
+        return $this->guard()->attempt($this->credentials($request));
+    }
+
     /**
      * Deactivated accounts (is_active = false) must not be able to log in
      * at all — folding this into the credentials query means Laravel's
