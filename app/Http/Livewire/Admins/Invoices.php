@@ -356,6 +356,21 @@ class Invoices extends Component
                 $catalogItem = InventoryItem::find($value);
                 if ($catalogItem) {
                     $isChild = (bool) $this->items[$index]['parent_uid'];
+                    $duplicateIndex = collect($this->items)->search(function ($item, $itemIndex) use ($index, $value) {
+                        return $itemIndex !== $index
+                            && $item['type'] === 'product'
+                            && !$item['parent_uid']
+                            && (int) $item['catalog_id'] === (int) $value;
+                    });
+
+                    if (!$isChild && $duplicateIndex !== false) {
+                        $this->items[$duplicateIndex]['quantity'] += max(1, (int) $this->items[$index]['quantity']);
+                        array_splice($this->items, $index, 1);
+                        $this->items = array_values($this->items);
+
+                        return;
+                    }
+
                     // A hand-added child takes the item's billable default.
                     if ($isChild && !$this->items[$index]['qty_per_session']) {
                         $this->items[$index]['is_billable'] = (bool) $catalogItem->default_billable;

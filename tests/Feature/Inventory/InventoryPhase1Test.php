@@ -72,6 +72,31 @@ class InventoryPhase1Test extends TestCase
         ]);
     }
 
+    public function test_adding_the_same_product_again_increases_its_quantity_instead_of_adding_a_duplicate_line()
+    {
+        $this->openingStock(10);
+
+        Livewire::test(Invoices::class)
+            ->call('show_create_form')
+            ->set('patient_id', $this->patient->id)
+            ->set('items.0.type', 'product')
+            ->set('items.0.catalog_id', $this->item->id)
+            ->set('items.0.quantity', 1)
+            ->call('add_item')
+            ->set('items.1.type', 'product')
+            ->set('items.1.catalog_id', $this->item->id)
+            ->assertCount('items', 1)
+            ->assertSet('items.0.quantity', 2)
+            ->call('generate_invoice')
+            ->assertHasNoErrors();
+
+        $invoice = Invoice::with('items')->first();
+        $this->assertCount(1, $invoice->items);
+        $this->assertEquals(2, $invoice->items->first()->quantity);
+        $this->assertEquals(9000, $invoice->grand_total);
+        $this->assertEquals(8, $this->item->fresh()->qty_on_hand);
+    }
+
     public function test_selling_more_than_available_shows_the_warning_and_save_anyway_goes_negative()
     {
         $this->openingStock(3);
@@ -158,6 +183,8 @@ class InventoryPhase1Test extends TestCase
 
     public function test_custom_lines_have_no_stock_effect()
     {
+        config(['app.custom_invoice_lines' => true]);
+
         Livewire::test(Invoices::class)
             ->call('show_create_form')
             ->set('patient_id', $this->patient->id)
