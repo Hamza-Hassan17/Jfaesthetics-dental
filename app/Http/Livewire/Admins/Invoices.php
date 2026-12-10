@@ -332,9 +332,7 @@ class Invoices extends Component
             if ($this->items[$index]['type'] === 'custom') {
                 $this->items[$index]['service_charges'] = 0;
             }
-            // Products are sold by quantity and have no sessions; a service
-            // is one package (quantity fixed at 1, hidden) whose session
-            // count is informational and never multiplies the price.
+            // Products are sold by quantity. Services are billed per session.
             if ($this->items[$index]['type'] === 'product') {
                 $this->items[$index]['session'] = '';
             } elseif ($this->items[$index]['type'] === 'service') {
@@ -429,7 +427,10 @@ class Invoices extends Component
     public function getItemTotalsProperty()
     {
         return collect($this->items)->map(function ($item) {
-            $subTotal = (float) $item['quantity'] * (float) $item['service_charges'];
+            $billingUnits = $item['type'] === 'service'
+                ? max(1, (int) ($item['session'] ?: 1))
+                : (int) $item['quantity'];
+            $subTotal = $billingUnits * (float) $item['service_charges'];
             $discountValue = (float) ($item['discount_value'] ?? 0);
             $discountAmount = ($item['discount_type'] ?? 'flat') === 'percent'
                 ? $subTotal * $discountValue / 100

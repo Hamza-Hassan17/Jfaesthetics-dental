@@ -113,4 +113,26 @@ class InvoiceTest extends TestCase
 
         $this->assertEquals(2, $invoice->items->first()->session_number);
     }
+
+    public function test_service_charges_are_calculated_for_each_selected_session()
+    {
+        $this->actingAs(User::factory()->create());
+        $patient = $this->patient();
+
+        Livewire::test(Invoices::class)
+            ->call('show_create_form')
+            ->set('patient_id', $patient->id)
+            ->set('doctor_id', $this->doctor()->id)
+            ->set('items.0.service', 'Zirconia Crown')
+            ->set('items.0.session', 10)
+            ->set('items.0.service_charges', 40000)
+            ->assertSee('400,000.00')
+            ->call('generate_invoice')
+            ->assertHasNoErrors();
+
+        $invoice = \App\Models\Invoice::where('patient_id', $patient->id)->latest()->first();
+        $this->assertEquals(400000, $invoice->grand_total);
+        $this->assertEquals(400000, $invoice->items->first()->sub_total);
+        $this->assertEquals(10, $invoice->items->first()->session_number);
+    }
 }

@@ -150,7 +150,10 @@ class InvoiceService
     private function saveLine(Invoice $invoice, array $line, ?InvoiceItem $old, ?int $parentId, int $position, $items, array &$audit): InvoiceItem
     {
         $quantity = (int) $line['quantity'];
-        $subTotal = round($quantity * (float) $line['service_charges'], 2);
+        $billingUnits = $line['type'] === 'service'
+            ? max(1, (int) ($line['session'] ?: 1))
+            : $quantity;
+        $subTotal = round($billingUnits * (float) $line['service_charges'], 2);
         $discountValue = (float) $line['discount_value'];
         $discount = min($subTotal, $line['discount_type'] === 'percent' ? round($subTotal * $discountValue / 100, 2) : $discountValue);
         $itemId = $this->isStockLine($line) ? (int) $line['catalog_id'] : null;
@@ -257,7 +260,10 @@ class InvoiceService
         }
 
         $total = collect($lines)->sum(function ($line) {
-            $sub = (int) $line['quantity'] * (float) $line['service_charges'];
+            $billingUnits = $line['type'] === 'service'
+                ? max(1, (int) ($line['session'] ?: 1))
+                : (int) $line['quantity'];
+            $sub = $billingUnits * (float) $line['service_charges'];
             $disc = $line['discount_type'] === 'percent' ? $sub * (float) $line['discount_value'] / 100 : (float) $line['discount_value'];
             return $sub - min($sub, $disc);
         });
